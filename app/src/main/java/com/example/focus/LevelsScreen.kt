@@ -8,27 +8,28 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlin.math.sin
+import com.example.focus.ui.theme.*
 
-private val Pink = Color(0xFFE0407F)
-private val PinkDark = Color(0xFF9C1F55)
-private val Gold = Color(0xFFFFC107)
-private val Grey = Color(0xFFB0A4AA)
-private val RowHeight = 110.dp
+private val RowH = 104.dp
+private val xFractions = listOf(.37f, .65f, .75f, .52f, .27f, .39f, .66f, .74f, .50f, .30f)
+private fun xf(i: Int) = xFractions[i % xFractions.size]
+private val MapBg = Color(0xFFF3E1C6)
 
 @Composable
 fun LevelsScreen(vm: MainViewModel) {
@@ -36,78 +37,92 @@ fun LevelsScreen(vm: MainViewModel) {
     val levels by vm.levels.collectAsState()
     var editing by remember { mutableStateOf<Level?>(null) }
 
-    if (goal == null) {
-        Box(Modifier.fillMaxSize(), Alignment.Center) { Text("Create a goal on the Dashboard first.") }
-        return
-    }
-    val currentIdx = levels.indexOfFirst { !it.completed }.let { if (it == -1) levels.size else it }
+    if (goal == null) { EmptyGoal(); return }
+    val current = levels.indexOfFirst { !it.completed }.let { if (it == -1) levels.size else it }
 
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFFFD27A), Color(0xFFB5D96B), Color(0xFF7FB650))))) {
-        BoxWithConstraints(Modifier.fillMaxSize()) {
-            val amp = maxWidth * 0.28f
-            // reverseLayout => Level 1 at the bottom, path climbs upward like Candy Crush
+    Column(Modifier.fillMaxSize().background(MapBg)) {
+        Row(Modifier.fillMaxWidth().background(Oat).padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) { B("Climb one level at a time", 11.sp, Mocha); H("Levels", 32.sp) }
+            Row(Modifier.background(Milk, CircleShape).padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                B("☆", 12.sp, Mocha, FontWeight.ExtraBold); Spacer(Modifier.width(4.dp))
+                B("${goal!!.title.take(10)} · ${levels.count { it.completed }} / ${levels.size}", 12.sp, weight = FontWeight.ExtraBold, maxLines = 1)
+            }
+        }
+        Box(Modifier.fillMaxWidth().height(1.5.dp).background(Latte))
+
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            val mapW = maxWidth
+            // soft decorations
+            Canvas(Modifier.fillMaxSize()) {
+                drawOval(Color.White.copy(alpha = .35f), Offset(size.width * .05f, size.height * .22f), Size(size.width * .22f, size.height * .05f))
+                drawOval(Color.White.copy(alpha = .35f), Offset(size.width * .72f, size.height * .66f), Size(size.width * .22f, size.height * .05f))
+            }
+            B("✦", 14.sp, Butter, FontWeight.ExtraBold, Modifier.align(Alignment.TopStart).padding(start = 40.dp, top = 120.dp))
+            B("✦", 16.sp, Blush, FontWeight.ExtraBold, Modifier.align(Alignment.CenterEnd).padding(end = 28.dp, bottom = 80.dp))
+            B("✦", 12.sp, Butter, FontWeight.ExtraBold, Modifier.align(Alignment.BottomStart).padding(start = 36.dp, bottom = 110.dp))
+
             LazyColumn(Modifier.fillMaxSize(), reverseLayout = true) {
-                itemsIndexed(levels, key = { _, l -> l.id }) { i, level ->
-                    LevelRow(level, i, hasNext = i < levels.size - 1, isCurrent = i == currentIdx, locked = i > currentIdx, amp = amp) { editing = level }
+                item { Spacer(Modifier.height(24.dp)) }
+                itemsIndexed(levels, key = { _, l -> l.id }) { i, lv ->
+                    LevelRow(lv, i, i < levels.size - 1, i == current, i > current, mapW, i == levels.size - 1, goal!!.crowned) { editing = lv }
                 }
                 item {
-                    Column(Modifier.fillMaxWidth().padding(vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Button(onClick = { vm.addLevel() }) { Text("+ Add level") }
+                    Box(Modifier.fillMaxWidth().padding(vertical = 20.dp), Alignment.Center) {
+                        Chip("+ Add level", Modifier.clickable { vm.addLevel() }, bg = Milk, size = 12.sp)
                     }
                 }
-                item {
-                    Surface(Modifier.fillMaxWidth().statusBarsPadding(), color = Color.White.copy(alpha = .85f)) {
-                        Column(Modifier.padding(12.dp)) {
-                            Text(goal!!.title, fontWeight = FontWeight.Bold, fontSize = 20.sp)
-                            Text("${levels.count { it.completed }} / ${levels.size} levels done", fontSize = 13.sp)
-                        }
-                    }
-                }
+            }
+
+            // mascot + speech bubble
+            Column(Modifier.align(Alignment.BottomEnd).padding(end = 14.dp, bottom = 10.dp), horizontalAlignment = Alignment.End) {
+                Box(Modifier.background(Milk, RoundedCornerShape(12.dp)).padding(horizontal = 10.dp, vertical = 5.dp)) { B("You got this!", 10.sp, weight = FontWeight.ExtraBold) }
+                Bear(62.dp)
             }
         }
     }
 
     editing?.let { lv ->
-        LevelDialog(lv, locked = levels.indexOf(lv) > currentIdx,
-            onDismiss = { editing = null },
-            onSave = { vm.saveLevel(it); editing = null },
-            onDelete = { vm.deleteLevel(lv); editing = null })
+        LevelDialog(lv, levels.indexOf(lv) > current, { editing = null }, { vm.saveLevel(it); editing = null }, { vm.deleteLevel(lv); editing = null })
     }
 }
 
-private fun xOffset(i: Int, amp: Dp): Dp = amp * sin(i * 0.9f)
-
 @Composable
-private fun LevelRow(level: Level, i: Int, hasNext: Boolean, isCurrent: Boolean, locked: Boolean, amp: Dp, onClick: () -> Unit) {
-    val x = xOffset(i, amp)
-    val nextX = xOffset(i + 1, amp)
-    Box(Modifier.fillMaxWidth().height(RowHeight), Alignment.Center) {
+private fun LevelRow(level: Level, i: Int, hasNext: Boolean, isCurrent: Boolean, locked: Boolean, mapW: Dp, isLast: Boolean, crowned: Boolean, onClick: () -> Unit) {
+    val x = mapW * (xf(i) - .5f)
+    val nx = mapW * (xf(i + 1) - .5f)
+    val d = if (isCurrent) 78.dp else 54.dp
+    Box(Modifier.fillMaxWidth().height(RowH), Alignment.Center) {
         if (hasNext) Canvas(Modifier.matchParentSize()) {
             val cx = size.width / 2
-            drawLine(Color(0xFFF48FB1), Offset(cx + x.toPx(), size.height / 2), Offset(cx + nextX.toPx(), -size.height / 2),
-                strokeWidth = 14.dp.toPx(), cap = StrokeCap.Round)
-            drawLine(Color.White.copy(alpha = .7f), Offset(cx + x.toPx(), size.height / 2), Offset(cx + nextX.toPx(), -size.height / 2),
-                strokeWidth = 4.dp.toPx(), cap = StrokeCap.Round)
+            drawLine(
+                Color(0xFFFFF3E0), Offset(cx + x.toPx(), size.height / 2), Offset(cx + nx.toPx(), -size.height / 2),
+                strokeWidth = 9.dp.toPx(), cap = StrokeCap.Round,
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(12.dp.toPx(), 14.dp.toPx()))
+            )
         }
         Box(Modifier.offset(x = x), Alignment.Center) {
+            val gold = Color(0xFFE8B04A)
+            val face = when { isLast && level.completed -> gold; level.completed -> Caramel; isCurrent -> Caramel; else -> Latte }
             Box(
-                Modifier.size(if (isCurrent) 72.dp else 62.dp)
-                    .then(if (isCurrent) Modifier.border(4.dp, Color.White, CircleShape) else Modifier)
-                    .background(
-                        if (locked) Brush.verticalGradient(listOf(Grey, Color(0xFF8A7F85)))
-                        else Brush.verticalGradient(listOf(Pink, PinkDark)), CircleShape)
-                    .clickable { onClick() },
+                Modifier.size(d + if (isCurrent) 12.dp else 0.dp)
+                    .then(if (isCurrent) Modifier.background(Blush, CircleShape) else Modifier),
                 Alignment.Center
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("${level.number}", color = Color.White, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = 22.sp)
-                    if (level.completed) Text("★★★", color = Gold, fontSize = 11.sp)
+                Chunky(CircleShape, face, if (locked) Color(0xFFD2B896) else if (isLast && level.completed) Color(0xFFB7791F) else CaramelDark, Modifier.size(width = d, height = d + 4.dp), lift = 4.dp, onClick = onClick) {
+                    Box(Modifier.fillMaxSize().padding(bottom = 0.dp).border(3.dp, Color.White, CircleShape), Alignment.Center) {
+                        H("${level.number}", if (isCurrent) 30.sp else 20.sp, if (locked) Mocha else Milk)
+                    }
                 }
+                if (locked) Box(
+                    Modifier.align(Alignment.BottomEnd).size(18.dp).background(Color.White, CircleShape),
+                    Alignment.Center
+                ) { Icon(Icons.Default.Lock, null, Modifier.size(10.dp), tint = Mocha) }
             }
-            Text(
-                level.name, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1,
-                modifier = Modifier.align(Alignment.BottomCenter).offset(y = 20.dp).widthIn(max = 110.dp)
-                    .background(Color.White.copy(alpha = .8f), CircleShape).padding(horizontal = 8.dp, vertical = 1.dp)
+            if (isLast) CrownMark(crowned, Modifier.align(Alignment.Center).offset(y = -(d / 2 + 26.dp)))
+            B(
+                level.name, 10.sp, Cocoa, FontWeight.ExtraBold, maxLines = 1,
+                modifier = Modifier.align(Alignment.Center).offset(y = d / 2 + 24.dp).widthIn(max = 120.dp)
+                    .background(Milk, CircleShape).padding(horizontal = 9.dp, vertical = 2.dp)
             )
         }
     }
@@ -117,21 +132,28 @@ private fun LevelRow(level: Level, i: Int, hasNext: Boolean, isCurrent: Boolean,
 private fun LevelDialog(level: Level, locked: Boolean, onDismiss: () -> Unit, onSave: (Level) -> Unit, onDelete: () -> Unit) {
     var name by remember { mutableStateOf(level.name) }
     var desc by remember { mutableStateOf(level.description) }
+    fun saved(done: Boolean = level.completed) = level.copy(name = name.ifBlank { "Level ${level.number}" }, description = desc, completed = done)
     AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Level ${level.number}") },
+        onDismissRequest = onDismiss, containerColor = Milk, shape = RoundedCornerShape(28.dp),
+        title = { H("Level ${level.number}", 22.sp) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(name, { name = it }, label = { Text("Level name") }, singleLine = true)
-                OutlinedTextField(desc, { desc = it }, label = { Text("Description") }, minLines = 3)
-                if (locked) Text("Complete the previous levels to unlock this one.", fontSize = 12.sp)
-                else OutlinedButton(onClick = { onSave(level.copy(name = name.ifBlank { "Level ${level.number}" }, description = desc, completed = !level.completed)) }) {
-                    Text(if (level.completed) "Reopen level" else "Mark as completed ★")
-                }
-                TextButton(onDelete) { Text("Delete level", color = MaterialTheme.colorScheme.error) }
+                DialogField(name, { name = it }, "Level name")
+                DialogField(desc, { desc = it }, "Description", minLines = 3)
+                if (locked) B("Complete the previous levels to unlock this one.", 12.sp, Mocha)
+                else PillButton(if (level.completed) "Reopen level" else "Mark as completed ★", { onSave(saved(!level.completed)) }, Modifier.fillMaxWidth())
+                TextButton(onDelete) { B("Delete level", 13.sp, MaterialTheme.colorScheme.error, FontWeight.ExtraBold) }
             }
         },
-        confirmButton = { TextButton({ onSave(level.copy(name = name.ifBlank { "Level ${level.number}" }, description = desc)) }) { Text("Save") } },
-        dismissButton = { TextButton(onDismiss) { Text("Close") } }
+        confirmButton = { TextButton({ onSave(saved()) }) { H("Save", 16.sp, Caramel) } },
+        dismissButton = { TextButton(onDismiss) { H("Close", 16.sp, Mocha) } }
     )
+}
+
+@Composable
+fun EmptyGoal() {
+    Column(Modifier.fillMaxSize(), Arrangement.Center, Alignment.CenterHorizontally) {
+        Bear(80.dp); Spacer(Modifier.height(8.dp))
+        B("Create a goal on the Dashboard first.", 14.sp, Mocha)
+    }
 }
