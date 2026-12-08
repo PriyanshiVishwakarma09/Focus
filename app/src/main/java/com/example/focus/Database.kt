@@ -49,6 +49,9 @@ interface AppDao {
     @Delete
     suspend fun deleteUpdate(u: DailyUpdate)
 
+    @Query("SELECT COUNT(*) FROM DailyUpdate WHERE date >= :since")
+    suspend fun updatesSince(since: Long): Int
+
     @Query("SELECT * FROM Crown ORDER BY earnedAt DESC")
     fun crowns(): Flow<List<Crown>>
 

@@ -3,11 +3,8 @@ package com.example.focus
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -91,20 +88,6 @@ fun DashboardScreen(vm: MainViewModel) {
                 }
             }
 
-            if (crowns.isNotEmpty()) item {
-                Column(Modifier.fillMaxWidth().background(Butter.copy(alpha = .55f), RoundedCornerShape(20.dp)).padding(14.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        B("👑", 20.sp); Spacer(Modifier.width(8.dp))
-                        H("Crown shelf", 17.sp, modifier = Modifier.weight(1f))
-                        B("${crowns.size} total", 12.sp, Mocha, FontWeight.ExtraBold)
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        crowns.forEach { Chip(it.goalTitle, bg = Milk, lead = "👑") }
-                    }
-                }
-            }
-
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     H("All goals", 18.sp, modifier = Modifier.weight(1f))
@@ -145,6 +128,8 @@ fun DashboardScreen(vm: MainViewModel) {
                     }
                 }
             }
+
+//            item { ReminderCard() }
 
             if (updates.isEmpty()) item {
                 Row(Modifier.fillMaxWidth().background(Butter, RoundedCornerShape(16.dp)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {

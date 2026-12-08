@@ -12,9 +12,11 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.*
@@ -33,6 +35,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        Reminders.createChannel(this)
+        Reminders.rescheduleAll(this)
         setContent { FocusTheme { App() } }
     }
 }
@@ -67,7 +71,8 @@ fun App(vm: MainViewModel = viewModel()) {
                 when (tab) {
                     0 -> DashboardScreen(vm)
                     1 -> LevelsScreen(vm)
-                    else -> UpdatesScreen(vm)
+                    2 -> UpdatesScreen(vm)
+                    else -> SettingsScreen()
                 }
             }
             Row(
@@ -77,6 +82,7 @@ fun App(vm: MainViewModel = viewModel()) {
                 NavItem("Dashboard", Icons.Filled.Home, Icons.Outlined.Home, tab == 0) { tab = 0 }
                 NavItem("Levels", Icons.Filled.Star, Icons.Outlined.Star, tab == 1) { tab = 1 }
                 NavItem("Daily", Icons.Filled.Edit, Icons.Outlined.Edit, tab == 2) { tab = 2 }
+                NavItem("Settings" , Icons.Filled.Settings , Icons.Outlined.Settings , tab == 3){tab = 3}
             }
         }
         Confetti(burst, if (bigBurst) 240 else 120, Modifier.fillMaxSize())
